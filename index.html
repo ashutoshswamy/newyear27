@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Happy New Year 2027</title>
+<meta name="theme-color" content="#0b1026">
+<meta property="og:title" content="Happy New Year 2027">
+<meta property="og:type" content="website">
+<!-- WhatsApp and most apps need a full address here: https://YOUR-SITE/og.png -->
+<meta property="og:image" content="og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Happy New Year 2027 written in pixel fireworks over a snowy city">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%230b1026' d='M0 0h11v11H0z'/%3E%3Cpath fill='%23ff8a73' d='M5 1h1v2H5zM5 8h1v2H5zM1 5h2v1H1zM8 5h2v1H8zM2 2h1v1H2zM8 2h1v1H8zM2 8h1v1H2zM8 8h1v1H8z'/%3E%3Cpath fill='%23ffe9b0' d='M5 4h1v3H5zM4 5h3v1H4z'/%3E%3C/svg%3E">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1026; }
+  canvas { position: fixed; left: 0; bottom: 0; image-rendering: pixelated; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* --px is one pixel of the button's art; it scales with the scene */
+  button {
+    --c: #ff8a73; --px: 2px;
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + var(--px) * 7); translate: -50% 0;
+    padding: calc(var(--px) * 8) calc(var(--px) * 9); border: 0; border-radius: 0; cursor: pointer; line-height: 0;
+    background: linear-gradient(var(--c) calc(100% - var(--px) * 2), #c2503f 0);
+    box-shadow: 0 calc(var(--px) * -2) var(--c), 0 calc(var(--px) * 2) #c2503f, calc(var(--px) * -2) 0 var(--c), calc(var(--px) * 2) 0 var(--c);
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  button canvas { position: static; touch-action: inherit; }
+  @media (hover: hover) { button:hover { --c: #ffab98; } }
+  button:active { translate: -50% calc(var(--px) * 2); }
+  button:focus-visible { outline: calc(var(--px) * 2) solid #eaf0ff; outline-offset: calc(var(--px) * 4); }
+</style>
+</head>
+<body>
+<h1>Happy New Year 2027</h1>
+<canvas id="sky" aria-hidden="true"></canvas>
+<button type="button"><canvas aria-hidden="true"></canvas></button>
+<script>
+const cv = document.querySelector("#sky"), btn = document.querySelector("button"), g = cv.getContext("2d");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SKY = ["#0b1026", "#0e1430", "#121a3c", "#182149", "#212a58", "#2e3568"];
+const HUES = ["#ff8a73", "#ffc65c", "#5fd0d6", "#ffa6c1", "#fff0c2", "#eaf0ff"];
+const FONT = { // 5x7, one row per group
+  H: "10001 10001 10001 11111 10001 10001 10001", A: "01110 10001 10001 11111 10001 10001 10001",
+  P: "11110 10001 10001 11110 10000 10000 10000", Y: "10001 10001 01010 00100 00100 00100 00100",
+  N: "10001 11001 11001 10101 10011 10011 10001", E: "11111 10000 10000 11110 10000 10000 11111",
+  W: "10001 10001 10001 10101 10101 11011 10001", R: "11110 10001 10001 11110 10100 10010 10001",
+  0: "01110 10001 10001 10001 10001 10001 01110", 2: "01110 10001 00001 00010 00100 01000 11111",
+  7: "11111 00001 00010 00100 01000 01000 01000",
+  F: "11111 10000 10000 11110 10000 10000 10000", G: "01110 10001 10000 10111 10001 10001 01110",
+  I: "01110 00100 00100 00100 00100 00100 01110", K: "10001 10010 10100 11000 10100 10010 10001",
+  L: "10000 10000 10000 10000 10000 10000 11111", M: "10001 11011 10101 10101 10001 10001 10001",
+  O: "01110 10001 10001 10001 10001 10001 01110", S: "01111 10000 10000 01110 00001 00001 11110",
+  T: "11111 00100 00100 00100 00100 00100 00100", U: "10001 10001 10001 10001 10001 10001 01110",
+};
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = () => HUES[Math.random() * HUES.length | 0];
+const box = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+
+let w, h, hz, by, S, t = 0, last = 0, next = 0, t0 = -1; // t0: tick the button was first pressed
+let stars, snow, sparks, groups;
+const rockets = [], parts = [];
+
+function layout() {
+  // CSS px per art pixel. Grows with the screen, so a phone, a laptop and a 4K TV draw a similar number of pixels.
+  const side = Math.min(innerWidth, innerHeight);
+  S = side < 320 ? 2 : Math.max(3, Math.round(side / 225));
+  btn.style.setProperty("--px", Math.max(2, Math.round(S * 0.7)) + "px");
+  label();
+  w = cv.width = Math.ceil(innerWidth / S);
+  h = cv.height = Math.ceil(innerHeight / S);
+  cv.style.width = w * S + "px";
+  cv.style.height = h * S + "px";
+  by = h - Math.round(Math.min(24, h * 0.12)); // snowy bank
+  hz = by - Math.round(Math.min(44, h * 0.18)); // far shore
+  stars = Array.from({ length: w * h / 220 | 0 }, () => ({ x: rnd(0, w) | 0, y: Math.random() ** 1.4 * hz | 0, p: rnd(0, 6) }));
+  snow = Array.from({ length: w * h / 420 | 0 }, () => ({ x: rnd(0, w), y: rnd(0, h), v: rnd(0.25, 0.8), p: rnd(0, 6) }));
+
+  // One line when there is room, otherwise HAPPY / NEW YEAR, always above a big 2027.
+  const words = w >= 185 ? ["HAPPY NEW YEAR"] : ["HAPPY", "NEW YEAR"];
+  const cols = Math.max(...words.map((s) => s.length * 6 - 1));
+  const free = hz - (h < 150 ? 18 : 30); // sky above the skyline
+  const small = Math.max(1, Math.min(w * 0.9 / cols | 0, free * 0.42 / (words.length * 9) | 0, 4));
+  const big = Math.max(2, Math.min(w * 0.86 / 23 | 0, (free * 0.9 - words.length * 9 * small) / 8 | 0));
+  let y = Math.max(4, Math.round((free - words.length * 9 * small - 7 * big) / 2));
+  sparks = [];
+  groups = [];
+  const line = (text, s, tint) => {
+    const x0 = Math.round((w - (text.length * 6 - 1) * s) / 2);
+    const n = Math.max(1, Math.round(s / 4)), sub = s / n, size = Math.max(1, Math.floor(sub) - (sub >= 3 ? 1 : 0));
+    let start = 0;
+    [...text].forEach((ch, i) => {
+      if (ch === " ") { start = i + 1; return; }
+      // each word is one firework; each digit of the year gets its own
+      const solo = tint, first = solo || i === start;
+      if (first) {
+        const len = solo ? 1 : (text.slice(i).split(" ")[0]).length;
+        groups.push({ x: x0 + (i * 6 + len * 3 - 0.5) * s, y: y + 3.5 * s, at: 16 + groups.length * 9 });
+      }
+      const o = groups.at(-1);
+      [...FONT[ch].replaceAll(" ", "")].forEach((bit, k) => {
+        if (bit === "0") return;
+        for (let q = 0; q < n * n; q++) {
+          const a = rnd(0, Math.PI * 2), r = rnd(6, 34);
+          sparks.push({
+            o, size, c: solo ? HUES[i % 4] : "#fff0c2", p: rnd(0, 60) | 0,
+            bx: o.x + Math.cos(a) * r, by: o.y + Math.sin(a) * r,
+            tx: Math.floor(x0 + (i * 6 + k % 5) * s + (q % n) * sub), ty: Math.floor(y + (k / 5 | 0) * s + (q / n | 0) * sub),
+          });
+        }
+      });
+    });
+    y += 9 * s;
+  };
+  words.forEach((s) => line(s, small, false));
+  y += 4;
+  line("2027", big, true);
+}
+
+// The button's words, drawn with the same pixel letters as the sky.
+function label() {
+  const text = t0 < 0 ? "LIGHT UP THE SKY" : "MORE FIREWORKS";
+  const c = btn.firstElementChild, px = parseInt(btn.style.getPropertyValue("--px")), b = c.getContext("2d");
+  c.width = text.length * 6 - 1;
+  c.height = 7;
+  c.style.width = c.width * px + "px";
+  c.style.height = 7 * px + "px";
+  btn.setAttribute("aria-label", text[0] + text.slice(1).toLowerCase());
+  b.fillStyle = "#0b1026";
+  [...text].forEach((ch, i) => ch !== " " && [...FONT[ch].replaceAll(" ", "")].forEach((v, k) => v === "1" && b.fillRect(i * 6 + k % 5, k / 5 | 0, 1, 1)));
+}
+
+const side = () => w * (Math.random() < 0.5 ? rnd(0.03, 0.22) : rnd(0.78, 0.97)); // keeps the words clear
+const fire = (x, ty, y = hz) => rockets.push({ x: Math.round(x), y, ty: Math.max(6, ty), c: pick() });
+
+function burst(x, y, c) {
+  const n = 44 + (Math.random() * 30 | 0), ring = Math.random() < 0.35, size = rnd(0.8, 1.6), c2 = pick();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2, s = (ring ? 1.3 : rnd(0.3, 1.5)) * size;
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(40, 70), c: i % 3 ? c : c2, g: 0.018 });
+  }
+}
+
+function step() {
+  t++;
+  if (!still && t0 >= 0 && t >= next) {
+    fire(side(), rnd(h * 0.06, hz * 0.7));
+    next = t + rnd(7, 20);
+  }
+  for (let i = rockets.length; i--;) {
+    const r = rockets[i];
+    r.y -= 2.5;
+    parts.push({ x: r.x, y: r.y + 2, vx: 0, vy: 0.1, life: 8, c: "#fff0c2", g: 0 });
+    if (r.y <= r.ty) { burst(r.x, r.y, r.c); rockets.splice(i, 1); }
+  }
+  for (let i = parts.length; i--;) {
+    const p = parts[i];
+    p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= 0.985;
+    if (--p.life <= 0) parts.splice(i, 1);
+  }
+}
+
+function words() {
+  if (t0 < 0) return;
+  const age = still ? 999 : t - t0;
+  for (const o of groups) {
+    const k = age / o.at;
+    if (k < 1) for (let j = 0; j < 5; j++) box("#fff0c2", Math.round(o.x), Math.round(hz + (o.y - hz) * k) + j * 2, 1, 1);
+  }
+  const live = sparks.filter((p) => age >= p.o.at).map((p) => {
+    const a = age - p.o.at, out = 1 - 0.8 ** a, back = 1 - 0.86 ** Math.max(0, a - 10);
+    const x = p.o.x + (p.bx - p.o.x) * out, y = p.o.y + (p.by - p.o.y) * out;
+    return [p, Math.round(x + (p.tx - x) * back), Math.round(y + (p.ty - y) * back)];
+  });
+  for (const [p, x, y] of live) box("#0b1026", x - 1, y - 1, p.size + 2, p.size + 2); // dark rim keeps it readable over fireworks
+  for (const [p, x, y] of live) box(!still && (t + p.p) % 60 < 4 ? "#ffffff" : p.c, x, y, p.size, p.size);
+}
+
+function skyline() {
+  // the city sleeps until the button is pressed, then wakes window by window
+  const lit = t0 < 0 ? 12 : still ? 66 : Math.min(66, 12 + (t - t0) * 0.7);
+  for (let k = 0; k * 12 < w; k++) {
+    const hash = Math.imul(k + 3, 2654435761) >>> 0, bh = 8 + hash % (h < 150 ? 9 : 19), x = k * 12;
+    box("#141b3c", x, hz - bh, 11, bh);
+    box("#b7c9f2", x, hz - bh, 11, 1);
+    for (let wy = 3; wy < bh - 2; wy += 4)
+      for (let wx = 2; wx < 9; wx += 3) {
+        const n = (Math.imul(hash ^ (wx * 31 + wy * 17), 1274126177) >>> 0) % 100;
+        if (n < lit) box(n % 5 ? "#ffc65c" : "#fff0c2", x + wx, hz - bh + wy, 1, 2);
+      }
+  }
+}
+
+function pine(x, y, tiers, i) {
+  const H = tiers * 7;
+  box("#2b2436", x - 1, y - 3, 3, 4);
+  for (let j = 0; j < H; j++) {
+    const r = j % 7, hw = Math.floor((j / 7 | 0) * 1.6 + r * 0.8), yy = y - 3 - H + j;
+    box("#0f2a38", x - hw, yy, hw * 2 + 1, 1);
+    box("#1d4c55", x - hw, yy, hw, 1);
+    if (r < 3 && hw) box(r < 2 ? "#b7c9f2" : "#7d95d0", x - hw, yy, hw + (r ? 0 : 1), 1);
+    if (r === 5) for (let q = -hw + 1; q < hw; q += 3) box(HUES[(q + 60 + j + i + (still ? 0 : t >> 4)) % 4], x + q, yy, 1, 1);
+  }
+  box("#ffc65c", x - 1, y - 4 - H, 3, 1);
+  box("#ffc65c", x, y - 5 - H, 1, 3);
+}
+
+function draw() {
+  const tt = still ? 0 : t, band = Math.ceil(hz / SKY.length);
+  SKY.forEach((c, i) => {
+    box(c, 0, i * band, w, band);
+    if (i) for (let x = i % 2; x < w; x += 2) g.fillRect(x, i * band - 1 - (x >> 1) % 2, 1, 1); // dithered seam
+  });
+  for (const s of stars) if ((tt / 8 + s.p | 0) % 4) box("#eaf0ff", s.x, s.y, 1, 1);
+  skyline();
+  for (const p of parts) if (p.life >= 14 || p.life % 2 >= 1) box(p.c, Math.round(p.x), Math.round(p.y), 1, 1);
+  words();
+
+  // frozen lake: the sky, folded and rippling
+  const L = by - hz + 4;
+  box("#1a2550", 0, hz, w, L);
+  g.globalAlpha = 0.62;
+  for (let i = 0; i < L; i++) {
+    const k = i / L, src = Math.max(0, Math.round(hz - 1 - hz * 0.95 * k ** 1.3));
+    g.drawImage(cv, 0, src, w, 1, Math.round(Math.sin(i * 1.1 + tt * 0.12) * (0.6 + k * 2.4)), hz + i, w, 1);
+  }
+  g.globalAlpha = 1;
+  box("#8199d6", 0, hz, w, 1);
+
+  const edge = (x) => by + Math.round(Math.sin(x * 0.03 + 1) * 2 + Math.sin(x * 0.011) * 2);
+  for (let x = 0; x < w; x++) {
+    const y = edge(x);
+    box("#b7c9f2", x, y, 1, 2);
+    box("#5f75b8", x, y + 2, 1, 5);
+    box("#445a98", x, y + 7, 1, h);
+    if (x * 7919 % 11 === 0) box("#8199d6", x, y + 5 + x * 31 % 13, 2, 1);
+  }
+  const tall = h > 150 ? 1 : 0;
+  [[0.05, 4], [0.13, 3], [0.88, 3], [0.96, 5]].forEach(([f, n], i) => {
+    const x = Math.round(w * f);
+    pine(x, edge(x) + 6 + i % 2 * 3, n - 1 + tall, i);
+  });
+
+  if (!still) for (const f of snow) {
+    const x = f.x + Math.sin(t * 0.03 + f.p) * 4 + t * 0.12;
+    box(f.v > 0.5 ? "#eaf0ff" : "#9fb3e6", Math.floor((x % w + w) % w), Math.floor((f.y + t * f.v) % h), 1, 1);
+  }
+}
+
+addEventListener("resize", () => { layout(); draw(); });
+cv.addEventListener("pointerdown", (e) => t0 >= 0 && fire(e.clientX / S, (e.clientY - innerHeight) / S + h)); // tap the sky for one more
+btn.addEventListener("click", () => {
+  if (t0 < 0) {
+    t0 = t;
+    next = t + 70;
+    label();
+    draw();
+  } else if (rockets.length < 40) for (let i = 0; i < 7; i++) fire(side(), rnd(h * 0.05, hz * 0.6), hz + i * 9); // starts below the shore, so they rise one by one
+});
+layout();
+requestAnimationFrame(function loop(now) {
+  requestAnimationFrame(loop);
+  if (now - last < 32) return;
+  last = now;
+  step();
+  draw();
+});
+</script>
+</body>
+</html>
